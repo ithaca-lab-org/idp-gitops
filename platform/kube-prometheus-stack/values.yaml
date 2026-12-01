@@ -41,7 +41,9 @@ prometheus:
       requests: {cpu: 100m, memory: 512Mi}
       limits: {memory: 1Gi}
     # Default (true) on purpose: only ServiceMonitors, PodMonitors and rules that carry this release's
-    # label are selected. A tenant cannot get a target scraped by creating its own object (ADR 0013).
+    # label (release: kube-prometheus-stack) are selected, in any namespace. Today a tenant is kept out
+    # by RBAC only (the chart does not aggregate these CRDs into admin/edit); the admission policy of
+    # ADR 0013 phase 3 is still required before the operator creates monitors.
     serviceMonitorSelectorNilUsesHelmValues: true
     podMonitorSelectorNilUsesHelmValues: true
     ruleSelectorNilUsesHelmValues: true
@@ -59,6 +61,17 @@ grafana:
     enabled: false
   testFramework:
     enabled: false # the Helm test Pod is a hook Argo CD does not run
+  # Namespaced RBAC and sidecars: the chart default is a ClusterRole that can get, list and watch every
+  # Secret and ConfigMap in the cluster (sidecar searchNamespace ALL). A compromised Grafana would read
+  # the Vault bootstrap token, the Tailscale OAuth client and every tenant Secret, and any tenant owner
+  # could load a dashboard by labelling a ConfigMap. Opus review of idp-gitops #59.
+  rbac:
+    namespaced: true
+  sidecar:
+    dashboards:
+      searchNamespace: monitoring
+    datasources:
+      searchNamespace: monitoring
   defaultDashboardsTimezone: utc
   resources:
     requests: {cpu: 50m, memory: 128Mi}
