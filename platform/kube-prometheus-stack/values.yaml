@@ -1,0 +1,105 @@
+# kube-prometheus-stack for the single Spot node pool (idp-infra ADR 0013, phase 1). Sized small on
+# purpose: measure with `kubectl top` at the next `make up` and adjust the requests below.
+# GKE does not expose these control-plane components; kube-proxy does not exist on Dataplane V2.
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+coreDns:
+  enabled: false
+
+alertmanager:
+  enabled: false # phase 5 of ADR 0013 (with the iTop incident receiver)
+
+# Argo CD applies the CRDs with ServerSideApply (apps/kube-prometheus-stack.yaml). Do not keep them
+# past a release: teardown must not hang (CLAUDE.md).
+crds:
+  enabled: true
+
+prometheusOperator:
+  # Off on purpose: the admission webhook needs the API server to reach the operator pod (a private
+  # GKE control plane plus Dataplane V2 policies) and the chart's patch Jobs are Helm hooks. Rule
+  # validation is lost; the operator still rejects invalid rules at reconcile time.
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {memory: 128Mi}
+
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    retentionSize: 1500MB
+    # No storageSpec: an emptyDir. Metrics history is lost on `make down` (ADR 0013, decisions 2 and 7).
+    resources:
+      requests: {cpu: 100m, memory: 512Mi}
+      limits: {memory: 1Gi}
+    # Default (true) on purpose: only ServiceMonitors, PodMonitors and rules that carry this release's
+    # label (release: kube-prometheus-stack) are selected, in any namespace. Today a tenant is kept out
+    # by RBAC only (the chart does not aggregate these CRDs into admin/edit); the admission policy of
+    # ADR 0013 phase 3 is still required before the operator creates monitors.
+    serviceMonitorSelectorNilUsesHelmValues: true
+    podMonitorSelectorNilUsesHelmValues: true
+    ruleSelectorNilUsesHelmValues: true
+    probeSelectorNilUsesHelmValues: true
+    scrapeConfigSelectorNilUsesHelmValues: true
+
+grafana:
+  # Admin user and password come from Secret `grafana-admin` (keys admin-user, admin-password),
+  # created from Secret Manager by idp-infra scripts/bootstrap-secrets.sh. Never put a password here.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  persistence:
+    enabled: false
+  testFramework:
+    enabled: false # the Helm test Pod is a hook Argo CD does not run
+  # Namespaced RBAC and sidecars: the chart default is a ClusterRole that can get, list and watch every
+  # Secret and ConfigMap in the cluster (sidecar searchNamespace ALL). A compromised Grafana would read
+  # the Vault bootstrap token, the Tailscale OAuth client and every tenant Secret, and any tenant owner
+  # could load a dashboard by labelling a ConfigMap. Opus review of idp-gitops #59.
+  rbac:
+    namespaced: true
+  sidecar:
+    dashboards:
+      searchNamespace: monitoring
+    datasources:
+      searchNamespace: monitoring
+  defaultDashboardsTimezone: utc
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 256Mi}
+  grafana.ini:
+    users:
+      allow_sign_up: false
+    auth.anonymous:
+      enabled: false
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+      check_for_plugin_updates: false
+    security:
+      cookie_secure: true
+      cookie_samesite: lax
+  # Not an Ingress or LoadBalancer: access is the Tailscale Ingress in apps/monitoring-admin-access.yaml.
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {memory: 128Mi}
+
+prometheus-node-exporter:
+  resources:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 64Mi}
