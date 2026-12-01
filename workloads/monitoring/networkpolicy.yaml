@@ -1,0 +1,53 @@
+# Default-deny ingress in the monitoring namespace, then only the flows that are needed. Prometheus
+# and Alertmanager are never exposed outside the namespace. Egress is not restricted here: Prometheus
+# must reach the scrape targets of other namespaces (their own policies decide, phase 2 of ADR 0013).
+# Operator admission webhooks are off (platform/kube-prometheus-stack/values.yaml), so no rule is
+# needed for the API server. The kubelet probes are node-local and not subject to these policies
+# (GKE Dataplane V2).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: monitoring
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# Grafana to Prometheus, Prometheus to node-exporter and kube-state-metrics, and so on.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+  namespace: monitoring
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+# Only the Tailscale proxy of the grafana-admin Ingress, not every proxy in the tailscale namespace
+# (the operator copies these labels onto its proxy pods; same selector as vault-admin).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: grafana-from-tailscale
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+          podSelector:
+            matchLabels:
+              tailscale.com/managed: "true"
+              tailscale.com/parent-resource: grafana-admin
+              tailscale.com/parent-resource-ns: monitoring
+              tailscale.com/parent-resource-type: ingress
+      ports:
+        - {protocol: TCP, port: 3000}

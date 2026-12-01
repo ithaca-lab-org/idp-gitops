@@ -1,0 +1,19 @@
+# Private access to Grafana: https://grafana-admin.<tailnet>.ts.net (Tailscale certificate), reachable
+# only from devices on the tailnet. Needs the Tailscale operator (wave 2) and the tag:k8s ACL grant
+# described in idp-infra/docs/tailscale.md. Add grafana-admin to TS_CLEANUP_HOSTNAMES in idp-infra.
+# The proxy is allowed in by workloads/monitoring/networkpolicy.yaml.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana-admin
+  namespace: monitoring
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: kube-prometheus-stack-grafana # <releaseName>-grafana
+      port:
+        number: 80
+  tls:
+    - hosts:
+        - grafana-admin
