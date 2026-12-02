@@ -15,10 +15,11 @@ coreDns:
 alertmanager:
   enabled: false # phase 5 of ADR 0013 (with the iTop incident receiver)
 
-# Argo CD applies the CRDs with ServerSideApply (apps/kube-prometheus-stack.yaml). Do not keep them
-# past a release: teardown must not hang (CLAUDE.md).
+# The CRDs come from apps/prometheus-operator-crds.yaml (wave 14), not from this chart: the operator
+# must not start before they are Established. Do not keep them past a release: teardown must not hang
+# (CLAUDE.md).
 crds:
-  enabled: true
+  enabled: false
 
 prometheusOperator:
   # Off on purpose: the admission webhook needs the API server to reach the operator pod (a private
@@ -73,10 +74,13 @@ grafana:
     datasources:
       searchNamespace: monitoring
   defaultDashboardsTimezone: utc
+  # 256Mi was OOMKilled on the first run (Grafana 13 with its apps and plugin installer).
   resources:
-    requests: {cpu: 50m, memory: 128Mi}
-    limits: {memory: 256Mi}
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {memory: 768Mi}
   grafana.ini:
+    plugins:
+      preinstall_disabled: true # no plugin downloads at start (saves memory and egress)
     users:
       allow_sign_up: false
     auth.anonymous:
