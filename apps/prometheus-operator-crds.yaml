@@ -1,0 +1,32 @@
+# Wave 14: the Prometheus Operator CRDs, in their own Application so they exist (and are Established)
+# BEFORE the operator starts in wave 15. Bundled with the stack in one sync, the operator started first,
+# logged `resource "prometheuses" ... not installed in the cluster` and left its Prometheus controller off
+# for good: no Prometheus StatefulSet was ever created (first `make up` with the stack, 2026-12-02).
+# Keep the chart version in step with the operator that kube-prometheus-stack pins (operator v0.95.2 in
+# chart 94.2.2 = prometheus-operator-crds 33.0.2; the chart's appVersion is the operator version).
+# ServerSideApply: the CRDs are too large for client-side apply.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prometheus-operator-crds
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "14"
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus-operator-crds
+    targetRevision: 33.0.2
+    helm:
+      releaseName: prometheus-operator-crds
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
