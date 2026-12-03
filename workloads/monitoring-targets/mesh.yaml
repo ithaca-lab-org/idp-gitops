@@ -1,0 +1,58 @@
+# Service mesh metrics. None of these namespaces has a NetworkPolicy, so Prometheus reaches them as is.
+# Every object carries `release: kube-prometheus-stack` (the only label Prometheus selects).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: istiod
+  namespace: istio-system
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: istiod
+  namespaceSelector:
+    matchNames: [istio-system]
+  endpoints:
+    - port: http-monitoring # 15014
+      path: /metrics
+      interval: 30s
+---
+# ztunnel (ambient data plane, one pod per node): L4 TCP metrics per workload identity.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: ztunnel
+  namespace: istio-system
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: ztunnel
+  namespaceSelector:
+    matchNames: [istio-system]
+  podMetricsEndpoints:
+    - port: ztunnel-stats # 15020
+      path: /metrics
+      interval: 30s
+---
+# The public ingress gateway Envoy: istio_requests_total and request duration for every route, so every
+# app reached through its hostname gets request rate, errors and latency without instrumentation.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: ingress-gateway
+  namespace: istio-ingress
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-name: ingress
+  namespaceSelector:
+    matchNames: [istio-ingress]
+  podMetricsEndpoints:
+    - port: http-envoy-prom # 15090
+      path: /stats/prometheus
+      interval: 15s
