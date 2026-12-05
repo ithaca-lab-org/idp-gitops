@@ -1,0 +1,24 @@
+# Wave 16: ServiceMonitors and PodMonitors of the platform components (idp-infra ADR 0013, phase 2a):
+# istiod, ztunnel, the ingress gateway and cert-manager. Separate from the stack so a broken monitor
+# never blocks it. Every object carries `release: kube-prometheus-stack`: Prometheus selects ONLY
+# monitors with that label (platform/kube-prometheus-stack/values.yaml), so tenants cannot add targets.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring-targets
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "16"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ithaca-lab-org/idp-gitops.git
+    targetRevision: main
+    path: workloads/monitoring-targets
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

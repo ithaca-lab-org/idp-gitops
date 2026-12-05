@@ -34,6 +34,7 @@ Each wave waits for the previous one to be Healthy. Gaps in the numbering are de
 | 14 | prometheus-operator-crds | Prometheus Operator CRDs on their own, so they are Established before the operator starts in wave 15 (chart version in step with the operator pinned by kube-prometheus-stack) |
 | 15 | kube-prometheus-stack, monitoring-config | Prometheus, Grafana, kube-state-metrics and node-exporter in `monitoring` (idp-infra ADR 0013 phase 1; Alertmanager off, 6 h retention, no disk, operator webhooks off); default-deny ingress NetworkPolicies. Grafana admin Secret `grafana-admin` comes from `bootstrap-secrets.sh` |
 | 16 | monitoring-admin-access | Tailscale Ingress `grafana-admin` (Grafana is never public) |
+| 16 | monitoring-targets | ServiceMonitors and PodMonitors of the platform (ADR 0013 phase 2a): istiod, ztunnel, ingress gateway, cert-manager. Only objects labelled `release: kube-prometheus-stack` are scraped |
 | 12 | idp-delivery (same app) | Delivery controller: `DeliveryPipeline` and `DeliveryRun` into a Spinnaker application, pipeline and executions via Gate (idp-infra ADR 0011). Own Deployment and ServiceAccount, no credentials; switch `DELIVERY_ENABLED` in `workloads/idp-operator/idp-delivery.yaml`; the only caller allowed into Gate (`platform/spinnaker/networkpolicy.yaml`) |
 
 Istio 1.27.1 values are the ones proven by the ambient smoke test in `idp-infra` (`docs/smoke-ambient.md`, ADR 0002).

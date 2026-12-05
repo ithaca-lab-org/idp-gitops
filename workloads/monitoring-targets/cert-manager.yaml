@@ -1,0 +1,22 @@
+# cert-manager controller, cainjector and webhook. The controller and cainjector name the port
+# http-metrics, the webhook names it metrics (all 9402). No NetworkPolicy in the cert-manager namespace.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cert-manager
+  namespace: cert-manager
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: cert-manager
+  namespaceSelector:
+    matchNames: [cert-manager]
+  endpoints:
+    - port: http-metrics
+      path: /metrics
+      interval: 60s
+    - port: metrics
+      path: /metrics
+      interval: 60s
