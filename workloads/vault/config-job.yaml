@@ -17,7 +17,8 @@
 #      visible on the (unauthenticated) UI login page; then revokes its own token;
 #   4. a second container deletes Secret vault/vault-bootstrap (RBAC: that one Secret only).
 # Every call stays inside policy vault-bootstrap (sys/audit/*, sys/mounts[/*], sys/auth[/*],
-# sys/policies/acl/*, auth/kubernetes/*, kv/*, auth/token/revoke-self). It deliberately avoids
+# sys/policies/acl/*, auth/kubernetes/*, kv/*, auth/token/roles/prometheus-metrics,
+# auth/token/create/prometheus-metrics, auth/token/revoke-self). It deliberately avoids
 # `vault audit list` (GET sys/audit needs sudo) and `vault token lookup` (lookup-self needs the
 # default policy) and the kv CLI's mount preflight.
 # Idempotent: when the token is gone or dead and the completion mark is present it exits 0. If the
