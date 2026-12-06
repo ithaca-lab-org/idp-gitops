@@ -1,0 +1,11 @@
+# Empty on purpose: the vault-config Job fills in `token` (a 30 day token of policy
+# prometheus-metrics, which only reads sys/metrics) with a merge patch the first time it configures a
+# Vault. Prometheus reads it through the PodMonitor in workloads/monitoring-targets/vault.yaml. It is
+# pre-created so the Job needs no right to create Secrets (patch on this one name only), and Argo CD
+# keeps the filled-in data (it is absent from git, so it is not drift).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vault-metrics-token
+  namespace: vault
+type: Opaque

@@ -9,7 +9,10 @@
 #      Kubernetes auth with role vso-demo, the per-namespace policies ns-reader (templated on the
 #      caller's ServiceAccount namespace) and ns-purge with roles ns-reader and idp-operator-purge,
 #      the write-only policy and role portal-secrets (portal Secrets page), the policy and role
-#      vault-proof (idp-infra scripts/vault-proof.sh; ServiceAccount vault/vault-proof);
+#      vault-proof (idp-infra scripts/vault-proof.sh; ServiceAccount vault/vault-proof), the policy
+#      prometheus-metrics (read sys/metrics only) and a 30 day orphan token with it, handed to the
+#      store-metrics-token container through a file in /tmp (never printed) that patches Secret
+#      vault/vault-metrics-token;
 #      marks completion by making the kubernetes/ auth mount
 #      visible on the (unauthenticated) UI login page; then revokes its own token;
 #   4. a second container deletes Secret vault/vault-bootstrap (RBAC: that one Secret only).
@@ -39,6 +42,12 @@ rules:
     resources: [secrets]
     resourceNames: [vault-bootstrap]
     verbs: [get, delete]
+  # The metrics token (ADR 0013 "Vault metrics"): the Secret is pre-created empty
+  # (vault-metrics-token.yaml); the store-metrics-token container only patches it.
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [vault-metrics-token]
+    verbs: [get, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -91,6 +100,12 @@ spec:
               set -eu
               TOKEN_FILE=/run/secrets/vault-bootstrap/token
               unset VAULT_TOKEN || true
+              # What the store-metrics-token container patches into Secret vault/vault-metrics-token.
+              # A no-op unless this run mints the token (see below). Kept across restarts of this
+              # container, so a retry does not discard a token that was minted but not yet stored.
+              METRICS_PATCH=/tmp/vault-metrics-patch.json
+              umask 037
+              [ -e "$METRICS_PATCH" ] || printf '{}' > "$METRICS_PATCH"
               HELP="Re-run idp-infra ./scripts/bootstrap-secrets.sh (it issues a new 30 min bootstrap token
                 into vault/vault-bootstrap), then sync the vault app in Argo CD. If Vault is initialized but
                 the script cannot issue a token, rebuild Vault (idp-infra docs/vault.md, 'Rebuild Vault'):
@@ -366,6 +381,18 @@ spec:
                 token_max_ttl=1h \
                 token_bound_cidrs=127.0.0.1/32 >/dev/null
 
+              # Metrics token for Prometheus (idp-infra ADR 0013, "Vault metrics"): policy that can only
+              # read sys/metrics, an orphan token (it must outlive the bootstrap token) with no default
+              # policy and a 720 h TTL (below the 768 h system max TTL; renewal is a follow-up). The
+              # token goes to a file only: -field=token prints just the token and it is captured, not shown.
+              echo "policy and token: prometheus-metrics"
+              printf '%s\n' 'path "sys/metrics" {' '  capabilities = ["read"]' '}' > /tmp/prometheus-metrics.hcl
+              vault policy write prometheus-metrics /tmp/prometheus-metrics.hcl >/dev/null
+              metrics_token="$(vault token create -orphan -no-default-policy -policy=prometheus-metrics \
+                -ttl=720h -field=token)"
+              printf '{"stringData":{"token":"%s"}}' "$metrics_token" > "$METRICS_PATCH"
+              metrics_token=""
+
               # Completion mark (see configured() above). Must stay the last config step.
               vault write sys/auth/kubernetes/tune listing_visibility=unauth >/dev/null
 
@@ -394,6 +421,30 @@ spec:
           image: registry.k8s.io/kubectl:v1.36.6@sha256:0650805141538d13ccbb6bb9e0dd647bc415bc002898357970211c4d47224396
           command: [kubectl]
           args: [delete, secret, vault-bootstrap, --namespace=vault, --ignore-not-found, --wait=false]
+          env:
+            - {name: HOME, value: /tmp}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: kube-api, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+        - name: store-metrics-token
+          image: registry.k8s.io/kubectl:v1.36.6@sha256:0650805141538d13ccbb6bb9e0dd647bc415bc002898357970211c4d47224396
+          command: [kubectl]
+          args:
+            - patch
+            - secret
+            - vault-metrics-token
+            - --namespace=vault
+            - --type=merge
+            - --patch-file=/tmp/vault-metrics-patch.json
           env:
             - {name: HOME, value: /tmp}
           resources:

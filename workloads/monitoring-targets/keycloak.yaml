@@ -1,0 +1,18 @@
+# Keycloak: KC_METRICS_ENABLED is set and the management port 9000 is the Service port
+# `http-internal` of keycloak-http (the headless Service has no such port, so it yields no target).
+# The identity namespace allows Prometheus on 9000 in workloads/identity/networkpolicy.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: keycloak
+  namespace: identity
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  namespaceSelector:
+    matchNames: [identity]
+  endpoints:
+    - {port: http-internal, path: /metrics, interval: 60s}

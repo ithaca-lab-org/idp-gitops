@@ -1,0 +1,48 @@
+# idp-operator (namespace idp-system): controller-runtime metrics on :8443 with Kubernetes
+# authentication and authorization (--metrics-bind-address=:8443, secure by default, self-signed
+# certificate). The operator has no /metrics reader role of its own: this ClusterRole allows only
+# `get` on the non-resource URL /metrics and is bound to Prometheus's ServiceAccount. The ingress
+# allow for Prometheus on 8443 is in workloads/idp-operator/idp-operator-metrics-policy.yaml (the
+# idp-system namespace has default-deny). There is no Service, so this is a PodMonitor.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: idp-operator-metrics-reader
+rules:
+  - nonResourceURLs: [/metrics]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus-idp-operator-metrics
+subjects:
+  - kind: ServiceAccount
+    name: kube-prometheus-stack-prometheus
+    namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: idp-operator-metrics-reader
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: idp-operator
+  namespace: idp-system
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: idp-operator
+  namespaceSelector:
+    matchNames: [idp-system]
+  podMetricsEndpoints:
+    - port: metrics
+      scheme: https
+      path: /metrics
+      interval: 60s
+      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token # deprecated, see vault-secrets-operator.yaml
+      tlsConfig:
+        insecureSkipVerify: true # self-signed serving certificate
