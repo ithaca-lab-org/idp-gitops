@@ -1,0 +1,67 @@
+# Argo CD: the four components name their metrics port `metrics` (controller 8082, server 8083, repo
+# server 8084, applicationset controller 8080). The chart's own NetworkPolicies already allow
+# `metrics` from any namespace for the controller and the repo server, the server allows any source
+# and the applicationset controller has no policy, so no policy change is needed here.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: argocd-application-controller
+  namespace: argocd
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-application-controller
+  namespaceSelector:
+    matchNames: [argocd]
+  podMetricsEndpoints:
+    - {port: metrics, path: /metrics, interval: 60s}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: argocd-server
+  namespace: argocd
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-server
+  namespaceSelector:
+    matchNames: [argocd]
+  podMetricsEndpoints:
+    - {port: metrics, path: /metrics, interval: 60s}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: argocd-repo-server
+  namespace: argocd
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-repo-server
+  namespaceSelector:
+    matchNames: [argocd]
+  podMetricsEndpoints:
+    - {port: metrics, path: /metrics, interval: 60s}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: argocd-applicationset-controller
+  namespace: argocd
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-applicationset-controller
+  namespaceSelector:
+    matchNames: [argocd]
+  podMetricsEndpoints:
+    - {port: metrics, path: /metrics, interval: 60s}

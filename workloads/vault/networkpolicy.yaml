@@ -75,6 +75,18 @@ spec:
               app.kubernetes.io/name: vault-config
       ports:
         - {protocol: TCP, port: 8200}
+    # Prometheus (namespace monitoring): GET /v1/sys/metrics with the token of policy
+    # prometheus-metrics (ADR 0013, "Vault metrics"). Reads operational metrics only.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: kube-prometheus-stack-prometheus
+      ports:
+        - {protocol: TCP, port: 8200}
 ---
 # Raft and request forwarding between Vault servers. Unused with one replica; kept so scaling to
 # three replicas does not silently break.

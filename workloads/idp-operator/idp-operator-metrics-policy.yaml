@@ -1,0 +1,25 @@
+# Prometheus (namespace monitoring) to the idp-operator metrics endpoint (ADR 0013 phase 2b). The
+# idp-system namespace has default-deny ingress (workloads/portal/portal-api.yaml); this allows only
+# the Prometheus pods, only port 8443. The endpoint also requires a Kubernetes token that may `get`
+# /metrics (ClusterRole idp-operator-metrics-reader), so the policy is not the only gate.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: idp-operator-metrics-from-prometheus
+  namespace: idp-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: idp-operator
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: kube-prometheus-stack-prometheus
+      ports:
+        - {protocol: TCP, port: 8443}

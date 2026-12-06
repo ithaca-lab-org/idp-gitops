@@ -84,3 +84,27 @@ spec:
               kubernetes.io/metadata.name: tailscale
       ports:
         - {protocol: TCP, port: 17170}
+---
+# Prometheus to the Keycloak management port (metrics, ADR 0013 phase 2b). Separate from the 8080
+# policy above: the gateway and admin proxies must NOT reach 9000 (health and metrics), only Prometheus.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-metrics-from-prometheus
+  namespace: identity
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: kube-prometheus-stack-prometheus
+      ports:
+        - {protocol: TCP, port: 9000}
