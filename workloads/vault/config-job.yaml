@@ -388,7 +388,11 @@ spec:
               echo "policy and token: prometheus-metrics"
               printf '%s\n' 'path "sys/metrics" {' '  capabilities = ["read"]' '}' > /tmp/prometheus-metrics.hcl
               vault policy write prometheus-metrics /tmp/prometheus-metrics.hcl >/dev/null
-              metrics_token="$(vault token create -orphan -no-default-policy -policy=prometheus-metrics \
+              # Through a token role: a token without sudo may only give a child policies it holds
+              # itself; a role's allowed_policies lifts that. The role makes the token an orphan.
+              vault write auth/token/roles/prometheus-metrics allowed_policies=prometheus-metrics \
+                orphan=true token_no_default_policy=true >/dev/null
+              metrics_token="$(vault token create -role=prometheus-metrics -policy=prometheus-metrics \
                 -ttl=720h -field=token)"
               printf '{"stringData":{"token":"%s"}}' "$metrics_token" > "$METRICS_PATCH"
               metrics_token=""
