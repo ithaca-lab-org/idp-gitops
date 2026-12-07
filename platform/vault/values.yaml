@@ -193,3 +193,14 @@ server:
         }
 
         service_registration "kubernetes" {}
+
+        # Prometheus format of GET /v1/sys/metrics (idp-infra ADR 0013, "Vault metrics"). It is NOT on
+        # by default: without this stanza the endpoint answers 400 "prometheus is not enabled" even
+        # to a valid token (seen at the first make up with phase 2b). The endpoint stays
+        # authenticated (no unauthenticated_metrics_access); only a token of policy
+        # prometheus-metrics reads it. A config change reaches the pod only when it is replaced
+        # (StatefulSet update strategy OnDelete), so it never restarts a running Vault.
+        telemetry {
+          prometheus_retention_time = "1h"
+          disable_hostname          = true
+        }
