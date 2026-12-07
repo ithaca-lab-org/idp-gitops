@@ -3,7 +3,7 @@
 # certificate). The operator has no /metrics reader role of its own: this ClusterRole allows only
 # `get` on the non-resource URL /metrics and is bound to Prometheus's ServiceAccount. The ingress
 # allow for Prometheus on 8443 is in workloads/idp-operator/idp-operator-metrics-policy.yaml (the
-# idp-system namespace has default-deny). There is no Service, so this is a PodMonitor.
+# idp-system namespace has default-deny). See the Service and ServiceMonitor below.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -25,8 +25,26 @@ roleRef:
   kind: ClusterRole
   name: idp-operator-metrics-reader
 ---
+# The operator has no Service of its own, so one is added for its metrics port (no restart: a Service
+# only selects pods). It is a ServiceMonitor, not a PodMonitor, because the pinned PodMonitor CRD has
+# no `bearerTokenFile` (the API server drops it, which made the first scrape fail with 401 and the
+# Argo CD app show OutOfSync); the ServiceMonitor CRD still has it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: idp-operator-metrics
+  namespace: idp-system
+  labels:
+    app.kubernetes.io/name: idp-operator
+    app.kubernetes.io/component: metrics
+spec:
+  selector:
+    app.kubernetes.io/name: idp-operator
+  ports:
+    - {name: metrics, port: 8443, targetPort: metrics, protocol: TCP}
+---
 apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
+kind: ServiceMonitor
 metadata:
   name: idp-operator
   namespace: idp-system
@@ -36,9 +54,10 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: idp-operator
+      app.kubernetes.io/component: metrics
   namespaceSelector:
     matchNames: [idp-system]
-  podMetricsEndpoints:
+  endpoints:
     - port: metrics
       scheme: https
       path: /metrics
