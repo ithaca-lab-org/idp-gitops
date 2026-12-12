@@ -1,0 +1,126 @@
+# Health probes of the Spinnaker services (idp-infra ADR 0013, phase 2d, "Spike result"). The services
+# expose no metrics, so the blackbox exporter (workloads/monitoring/blackbox-exporter.yaml) asks each
+# one for its readiness path (the same path as its Deployment's readinessProbe; Gate's is
+# /api/v1/health, the others /health) and Prometheus records probe_success, probe_http_status_code and
+# probe_duration_seconds with the label service=<name>. Igor, Fiat, Keel and Kayenta are scaled to 0
+# and Deck has no health path, so they are not probed. The spinnaker namespace admits the exporter in
+# platform/spinnaker/networkpolicy.yaml. One Probe per service so each has a clean `service` label.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: spinnaker-gate
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: spinnaker-health
+  interval: 30s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://gate.spinnaker.svc:8084/api/v1/health
+      labels:
+        service: gate
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: spinnaker-orca
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: spinnaker-health
+  interval: 30s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://orca.spinnaker.svc:8083/health
+      labels:
+        service: orca
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: spinnaker-clouddriver
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: spinnaker-health
+  interval: 30s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://clouddriver.spinnaker.svc:7002/health
+      labels:
+        service: clouddriver
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: spinnaker-front50
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: spinnaker-health
+  interval: 30s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://front50.spinnaker.svc:8080/health
+      labels:
+        service: front50
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: spinnaker-echo
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: spinnaker-health
+  interval: 30s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://echo.spinnaker.svc:8089/health
+      labels:
+        service: echo
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: spinnaker-rosco
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: spinnaker-health
+  interval: 30s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://rosco.spinnaker.svc:8087/health
+      labels:
+        service: rosco
