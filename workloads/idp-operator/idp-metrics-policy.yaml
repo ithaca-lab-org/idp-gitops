@@ -1,0 +1,50 @@
+# Prometheus (namespace monitoring) to the metrics ports of the other idp-system workloads (ADR 0013
+# phase 2c). The namespace has default-deny ingress (workloads/portal/portal-api.yaml); each policy
+# allows only the Prometheus pods and only that one port. The operator has its own policy
+# (idp-operator-metrics-policy.yaml). idp-broker and idp-delivery serve HTTPS and also demand a
+# Kubernetes token that may `get` /metrics (ClusterRole idp-operator-metrics-reader, bound to
+# Prometheus's ServiceAccount); portal-api and notifier serve plain HTTP with no authentication, so
+# for them this policy is the only gate: do not widen the `from`.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: idp-metrics-https-from-prometheus
+  namespace: idp-system
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [idp-broker, idp-delivery]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: kube-prometheus-stack-prometheus
+      ports:
+        - {protocol: TCP, port: 8443}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: idp-metrics-http-from-prometheus
+  namespace: idp-system
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [portal-api, notifier]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: kube-prometheus-stack-prometheus
+      ports:
+        - {protocol: TCP, port: 9090}

@@ -6,7 +6,7 @@
 # policies idp-delivery-scope and idp-delivery-writers come from the idp-portal repo at the same commit as the
 # image (see apps/idp-operator.yaml). The ServiceAccount name is part of that policy (idp-system/idp-delivery):
 # do not rename it. No NetworkPolicy of its own: idp-system denies ingress by default (only kubelet probes
-# arrive, metrics are off) and egress is not restricted in this namespace; the allow into Gate is in
+# arrive, metrics only for Prometheus, see idp-metrics-from-prometheus) and egress is not restricted in this namespace; the allow into Gate is in
 # platform/spinnaker/networkpolicy.yaml and matches the pod label below.
 apiVersion: v1
 kind: ServiceAccount
@@ -67,10 +67,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: delivery
-          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/idp-delivery:74e7532b4dc4cba26756268797043ba5d7d7d002@sha256:4e64a1b1d3f249d3412a7112f5f096078b8255249989263b9c839d9a9402b036
+          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/idp-delivery:d8b42622327fc4c5a168c18a6b4e9542602d68f6@sha256:550cea65c0a6bfa8b0b5b60d0b6e736915d6410505ff6fc9f06e06436f937b98
           args:
             - --leader-elect=true
             - --health-probe-bind-address=:8081
+            - --metrics-bind-address=:8443 # HTTPS, Kubernetes authn/authz; only Prometheus may scrape (idp-metrics-from-prometheus)
           env:
             # SWITCH: "true" = the controllers run and call Gate; "false" = idle process, no Gate call.
             - {name: DELIVERY_ENABLED, value: "true"}
@@ -79,6 +80,7 @@ spec:
             - {name: DELIVERY_ALLOWED_REPO_ORGS, value: ithaca-lab-org}
           ports:
             - {name: probes, containerPort: 8081}
+            - {name: metrics, containerPort: 8443}
           readinessProbe:
             httpGet: {path: /readyz, port: probes}
             periodSeconds: 10

@@ -40,8 +40,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: notifier
-          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/portal-notifier:b789daaab66085c7f77a7c4cb45c19c5d4d82929@sha256:8a6ada5f320d166e5f20f55a7c5d7f90e747ea5fea3fd9ceb144c86f90171665
+          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/portal-notifier:d8b42622327fc4c5a168c18a6b4e9542602d68f6@sha256:a3be57d4be90cc0f8f80656b7d7445f1a57494a6ef4787bedb2c6bf709f912c0
+          ports:
+            - {name: metrics, containerPort: 9090} # plain HTTP /metrics; only Prometheus may reach it
           env:
+            - {name: METRICS_ADDR, value: ":9090"} # ADR 0013 phase 2c
             - {name: PUBSUB_PROJECT, value: project-324502ff-9928-4b17-a89}
             - {name: PUBSUB_SUBSCRIPTION, value: order-events-notifier}
             - {name: NOTIFIER_SEND_EMAIL, value: "false"}
