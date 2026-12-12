@@ -6,7 +6,8 @@
 # policies idp-delivery-scope and idp-delivery-writers come from the idp-portal repo at the same commit as the
 # image (see apps/idp-operator.yaml). The ServiceAccount name is part of that policy (idp-system/idp-delivery):
 # do not rename it. No NetworkPolicy of its own: idp-system denies ingress by default (only kubelet probes
-# arrive, metrics only for Prometheus, see idp-metrics-from-prometheus) and egress is not restricted in this namespace; the allow into Gate is in
+# arrive, metrics only for Prometheus, see
+# idp-metrics-https-from-prometheus) and egress is not restricted in this namespace; the allow into Gate is in
 # platform/spinnaker/networkpolicy.yaml and matches the pod label below.
 apiVersion: v1
 kind: ServiceAccount
@@ -71,7 +72,7 @@ spec:
           args:
             - --leader-elect=true
             - --health-probe-bind-address=:8081
-            - --metrics-bind-address=:8443 # HTTPS, Kubernetes authn/authz; only Prometheus may scrape (idp-metrics-from-prometheus)
+            - --metrics-bind-address=:8443 # HTTPS, Kubernetes authn/authz; only Prometheus may scrape (idp-metrics-https-from-prometheus)
           env:
             # SWITCH: "true" = the controllers run and call Gate; "false" = idle process, no Gate call.
             - {name: DELIVERY_ENABLED, value: "true"}

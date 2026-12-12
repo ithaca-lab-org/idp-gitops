@@ -11,7 +11,8 @@
 # not rename it. The Google service account idp-broker@ and its conditioned IAM (buckets named idp-*,
 # menu roles only) come from idp-infra (modules/tenant-resources); Workload Identity binds this
 # ServiceAccount to it. No NetworkPolicy of its own: idp-system denies ingress by default (the broker
-# serves kubelet probes and, since ADR 0013 phase 2c, metrics for Prometheus only: idp-metrics-from-prometheus) and egress is not restricted in this namespace.
+# serves kubelet probes and, since ADR 0013 phase 2c, metrics for
+# Prometheus only: idp-metrics-https-from-prometheus) and egress is not restricted in this namespace.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -77,7 +78,7 @@ spec:
           args:
             - --leader-elect=true
             - --health-probe-bind-address=:8081
-            - --metrics-bind-address=:8443 # HTTPS, Kubernetes authn/authz; only Prometheus may scrape (idp-metrics-from-prometheus)
+            - --metrics-bind-address=:8443 # HTTPS, Kubernetes authn/authz; only Prometheus may scrape (idp-metrics-https-from-prometheus)
           env:
             # SWITCH: "true" = the controllers run and call Google (bucket create/delete, bucket IAM) as
             # idp-broker@; "false" = idle process, no Google calls. Enabled to run resource-proof.sh.

@@ -4,7 +4,9 @@
 # (idp-operator-metrics-policy.yaml). idp-broker and idp-delivery serve HTTPS and also demand a
 # Kubernetes token that may `get` /metrics (ClusterRole idp-operator-metrics-reader, bound to
 # Prometheus's ServiceAccount); portal-api and notifier serve plain HTTP with no authentication, so
-# for them this policy is the only gate: do not widen the `from`.
+# for them this policy is the only gate: do not widen the `from`. Accepted: on GKE Dataplane V2 traffic
+# from the node itself (kubelet, hostNetwork pods) skips NetworkPolicy, so something running on the node
+# can read the 9090 request counters; the exposure is small. Later: authenticate it or use a sidecar.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
