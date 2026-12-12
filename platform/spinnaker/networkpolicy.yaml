@@ -61,3 +61,111 @@ spec:
             matchLabels: {app.kubernetes.io/name: idp-delivery}
       ports:
         - {protocol: TCP, port: 8084}
+---
+# Prometheus's blackbox exporter (namespace monitoring) may reach the health port of the services it
+# probes (ADR 0013 phase 2d, workloads/monitoring-targets/spinnaker.yaml). One policy per service so
+# each port is open only on its own pods. These are the same ports and health paths as the
+# Deployments' readiness probes; the exporter is the only pod admitted from outside the namespace
+# besides the Tailscale proxy (Deck, Gate) and idp-delivery (Gate), so it must stay a GET prober of
+# /health only: it must not be given other modules or targets that mutate.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-to-gate
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: gate}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: blackbox-exporter}
+      ports:
+        - {protocol: TCP, port: 8084}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-to-orca
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: orca}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: blackbox-exporter}
+      ports:
+        - {protocol: TCP, port: 8083}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-to-clouddriver
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: clouddriver}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: blackbox-exporter}
+      ports:
+        - {protocol: TCP, port: 7002}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-to-front50
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: front50}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: blackbox-exporter}
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-to-echo
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: echo}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: blackbox-exporter}
+      ports:
+        - {protocol: TCP, port: 8089}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-blackbox-to-rosco
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: rosco}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: blackbox-exporter}
+      ports:
+        - {protocol: TCP, port: 8087}
