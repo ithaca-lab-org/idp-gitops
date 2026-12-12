@@ -38,7 +38,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: portal-api
-          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/portal-api:d8b42622327fc4c5a168c18a6b4e9542602d68f6@sha256:5c6267cc21baf652f3968af0a739ec2d018ab0fab009e80de9ad13a15f322036
+          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/portal-api:d7bd7ea75a07694ce4f9f1f10b092d22225596e7@sha256:331d944c8e091285b21f2c7ff757211a2e1ebe71deb7a027da373dcb451a2e8e
           ports:
             - {name: http, containerPort: 8080}
             - {name: metrics, containerPort: 9090} # plain HTTP /metrics, never routed by the gateway; only Prometheus may reach it
