@@ -9,7 +9,7 @@ VERSION="1.27.1" # keep in step with apps/istio-*.yaml
 KUBE="v1.36.4"   # deliberately without -gke
 
 export HELM_CACHE_HOME="${HELM_CACHE_HOME:-$(mktemp -d)}" HELM_CONFIG_HOME="${HELM_CONFIG_HOME:-$(mktemp -d)}" HELM_DATA_HOME="${HELM_DATA_HOME:-$(mktemp -d)}"
-helm repo add istio https://istio-release.storage.googleapis.com/charts >/dev/null
+helm repo add istio https://blob.istio.io/istio-release/charts >/dev/null
 helm repo update istio >/dev/null
 
 out="$(helm template istio-cni istio/cni --version "$VERSION" --kube-version "$KUBE" -n istio-system -f platform/istio/cni.yaml)"

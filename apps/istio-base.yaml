@@ -9,7 +9,9 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://istio-release.storage.googleapis.com/charts
+    # Istio moved its charts off istio-release.storage.googleapis.com (anonymous access denied, 2026-12);
+    # same charts and digests as before (checked for 1.27.1).
+    - repoURL: https://blob.istio.io/istio-release/charts
       chart: base
       targetRevision: 1.27.1
       helm:
