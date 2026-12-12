@@ -15,13 +15,13 @@ spec:
       targetRevision: main
       path: workloads/idp-operator
     - repoURL: https://github.com/ithaca-lab-org/idp-portal.git
-      targetRevision: 74e7532b4dc4cba26756268797043ba5d7d7d002
+      targetRevision: d8b42622327fc4c5a168c18a6b4e9542602d68f6
       path: operator/config/crd/bases
     - repoURL: https://github.com/ithaca-lab-org/idp-portal.git
-      targetRevision: 74e7532b4dc4cba26756268797043ba5d7d7d002
+      targetRevision: d8b42622327fc4c5a168c18a6b4e9542602d68f6
       path: operator/config/rbac
     - repoURL: https://github.com/ithaca-lab-org/idp-portal.git
-      targetRevision: 74e7532b4dc4cba26756268797043ba5d7d7d002
+      targetRevision: d8b42622327fc4c5a168c18a6b4e9542602d68f6
       path: operator/config/policy
   destination:
     server: https://kubernetes.default.svc

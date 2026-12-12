@@ -1,0 +1,112 @@
+# Metrics of the idp-portal binaries (ADR 0013 phase 2c), namespace idp-system.
+# portal-api and notifier: plain HTTP on :9090 (METRICS_ADDR), PodMonitors without a token; the
+# NetworkPolicy idp-metrics-http-from-prometheus is the only gate.
+# idp-broker and idp-delivery: HTTPS on :8443 with Kubernetes authn/authz. Like the operator they
+# are scraped through a Service and a ServiceMonitor (the PodMonitor CRD has no bearerTokenFile), with
+# the Prometheus ServiceAccount token; the existing ClusterRoleBinding prometheus-idp-operator-metrics
+# (idp-operator.yaml) already lets it `get` /metrics, so no new RBAC is needed.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: portal-api
+  namespace: idp-system
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: portal-api
+  namespaceSelector:
+    matchNames: [idp-system]
+  podMetricsEndpoints:
+    - {port: metrics, path: /metrics, interval: 60s}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: notifier
+  namespace: idp-system
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notifier
+  namespaceSelector:
+    matchNames: [idp-system]
+  podMetricsEndpoints:
+    - {port: metrics, path: /metrics, interval: 60s}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: idp-broker-metrics
+  namespace: idp-system
+  labels:
+    app.kubernetes.io/name: idp-broker
+    app.kubernetes.io/component: metrics
+spec:
+  selector:
+    app.kubernetes.io/name: idp-broker
+  ports:
+    - {name: metrics, port: 8443, targetPort: metrics, protocol: TCP}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: idp-delivery-metrics
+  namespace: idp-system
+  labels:
+    app.kubernetes.io/name: idp-delivery
+    app.kubernetes.io/component: metrics
+spec:
+  selector:
+    app.kubernetes.io/name: idp-delivery
+  ports:
+    - {name: metrics, port: 8443, targetPort: metrics, protocol: TCP}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: idp-broker
+  namespace: idp-system
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: idp-broker
+      app.kubernetes.io/component: metrics
+  namespaceSelector:
+    matchNames: [idp-system]
+  endpoints:
+    - port: metrics
+      scheme: https
+      path: /metrics
+      interval: 60s
+      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token # deprecated, see idp-operator.yaml
+      tlsConfig:
+        insecureSkipVerify: true # self-signed serving certificate
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: idp-delivery
+  namespace: idp-system
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: idp-delivery
+      app.kubernetes.io/component: metrics
+  namespaceSelector:
+    matchNames: [idp-system]
+  endpoints:
+    - port: metrics
+      scheme: https
+      path: /metrics
+      interval: 60s
+      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token # deprecated, see idp-operator.yaml
+      tlsConfig:
+        insecureSkipVerify: true # self-signed serving certificate
