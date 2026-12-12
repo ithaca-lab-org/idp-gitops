@@ -4,6 +4,9 @@
 # (workloads/monitoring-targets/spinnaker.yaml). The monitoring namespace has default-deny ingress
 # and allow-same-namespace (networkpolicy.yaml), so only pods in monitoring can ask it to probe a
 # URL; it can probe anything it can route to, which is why nothing outside monitoring may reach it.
+# Accepted: a compromised pod in monitoring (Grafana, for example) can now make GET requests to the
+# Spinnaker health ports through it. The namespace name `monitoring` is reserved in idp-portal so a
+# tenant can never own it (the spinnaker policies trust pods of this namespace by label).
 apiVersion: v1
 kind: ConfigMap
 metadata:
