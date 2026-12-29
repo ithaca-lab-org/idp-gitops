@@ -68,7 +68,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: delivery
-          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/idp-delivery:d8b42622327fc4c5a168c18a6b4e9542602d68f6@sha256:550cea65c0a6bfa8b0b5b60d0b6e736915d6410505ff6fc9f06e06436f937b98
+          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/idp-delivery:d7bd7ea75a07694ce4f9f1f10b092d22225596e7@sha256:2dcfdc82f26319ca8362f4d4563b6d6573bb33936f65a1140023069f31b50ed7
           args:
             - --leader-elect=true
             - --health-probe-bind-address=:8081

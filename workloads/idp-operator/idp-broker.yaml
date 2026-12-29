@@ -74,7 +74,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: broker
-          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/idp-broker:d8b42622327fc4c5a168c18a6b4e9542602d68f6@sha256:21cfbf84d46ae630a23cd30ed533aa6c429bab8fe2ed92c44bcdf84c16889698
+          image: us-central1-docker.pkg.dev/project-324502ff-9928-4b17-a89/idp/idp-broker:d7bd7ea75a07694ce4f9f1f10b092d22225596e7@sha256:2133c3a77a7955faddb06f103b579038b993e16d41ab209f773233d10725bd46
           args:
             - --leader-elect=true
             - --health-probe-bind-address=:8081
